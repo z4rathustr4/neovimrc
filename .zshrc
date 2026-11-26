@@ -1,7 +1,5 @@
 # ~/.zshrc file for zsh interactive shells.
 # see /usr/share/doc/zsh/examples/zshrc for examples
-export ZSH="$HOME/.oh-my-zsh"
-source $ZSH/oh-my-zsh.sh
 setopt autocd              # change directory just by typing its name
 # setopt correct            # auto correct mistakes
 setopt interactivecomments # allow comments in interactive mode
@@ -11,12 +9,24 @@ setopt notify              # report the status of background jobs immediately
 setopt numericglobsort     # sort filenames numerically when it makes sense
 setopt promptsubst         # enable command substitution in prompt
 
+
+# oh-my-zsh stuff
+export ZSH="$HOME/.oh-my-zsh"
+
+# Plugins MUST be declared before loading Oh My Zsh
+plugins=(
+    fzf
+    virtualenv
+    zsh-autosuggestions
+    zsh-interactive-cd
+)
+source "$ZSH/oh-my-zsh.sh"
+
 # LS_COLORS theme
 # Source:
 # wget "https://github.com/sharkdp/vivid/releases/download/v0.8.0/vivid_0.8.0_amd64.deb"
 # sudo dpkg -i vivid_0.8.0_amd64.deb
-# DISABLE DIRCOLORS LOGIC BELOW!!!!!
-# export LS_COLORS="$(vivid generate snazzy)"
+export LS_COLORS="$(vivid generate snazzy)"
 
 WORDCHARS=${WORDCHARS//\/} # Don't consider certain characters part of the word
 
@@ -46,9 +56,6 @@ for dump in ~/.config/zsh/zcompdump(N.mh+24); do
 done
 
 compinit -C -d ~/.config/zsh/zcompdump
-
-# plugins
-plugins=(fzf virtualenv zsh-syntax-highlighting zsh-autosuggestions zsh-interactive-cd fzf)
 
 autoload -Uz add-zsh-hook
 autoload -Uz vcs_info
@@ -123,7 +130,7 @@ virtualenv_prompt() {
 
 
 configure_prompt() {
-  prompt_symbol=㉿
+  prompt_symbol=
   # Skull emoji for root terminal
   #[ "$EUID" -eq 0 ] && prompt_symbol=💀
   case "$PROMPT_ALTERNATIVE" in
@@ -140,70 +147,16 @@ configure_prompt() {
   unset prompt_symbol
 }
 
-# The following block is surrounded by two delimiters.
-# These delimiters must not be modified. Thanks.
-# START KALI CONFIG VARIABLES
 PROMPT_ALTERNATIVE=twoline
 NEWLINE_BEFORE_PROMPT=yes
-# STOP KALI CONFIG VARIABLES
 
 if [ "$color_prompt" = yes ]; then
-  # override default virtualenv indicator in prompt
-  VIRTUAL_ENV_DISABLE_PROMPT=1
+	# override default virtualenv indicator in prompt
+	VIRTUAL_ENV_DISABLE_PROMPT=1
 
-  configure_prompt
+	configure_prompt
 
-    # enable syntax-highlighting
-    if [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
-      . /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-      ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets pattern)
-      ZSH_HIGHLIGHT_STYLES[default]='fg=15'
-      ZSH_HIGHLIGHT_STYLES[path]='fg=15,bold'
-      ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=15'
-      ZSH_HIGHLIGHT_STYLES[history-expansion]='fg=15'
-      ZSH_HIGHLIGHT_STYLES[globbing]='fg=15'
-      ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=15'
-      ZSH_HIGHLIGHT_STYLES[unknown-token]=underline
-      ZSH_HIGHLIGHT_STYLES[reserved-word]=fg=cyan,bold
-      ZSH_HIGHLIGHT_STYLES[suffix-alias]=fg=green,underline
-      ZSH_HIGHLIGHT_STYLES[global-alias]=fg=green,bold
-      ZSH_HIGHLIGHT_STYLES[precommand]=fg=green,underline
-      ZSH_HIGHLIGHT_STYLES[commandseparator]=fg=blue,bold
-      ZSH_HIGHLIGHT_STYLES[autodirectory]=fg=green,underline
-      ZSH_HIGHLIGHT_STYLES[globbing]=fg=blue,bold
-      ZSH_HIGHLIGHT_STYLES[command-substitution]=none
-      ZSH_HIGHLIGHT_STYLES[command-substitution-delimiter]=fg=magenta,bold
-      ZSH_HIGHLIGHT_STYLES[process-substitution]=none
-      ZSH_HIGHLIGHT_STYLES[process-substitution-delimiter]=fg=magenta,bold
-      ZSH_HIGHLIGHT_STYLES[single-hyphen-option]=fg=green
-      ZSH_HIGHLIGHT_STYLES[double-hyphen-option]=fg=green
-      ZSH_HIGHLIGHT_STYLES[back-quoted-argument]=none
-      ZSH_HIGHLIGHT_STYLES[back-quoted-argument-delimiter]=fg=blue,bold
-      ZSH_HIGHLIGHT_STYLES[single-quoted-argument]=fg=yellow
-      ZSH_HIGHLIGHT_STYLES[double-quoted-argument]=fg=yellow
-      ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]=fg=yellow
-      ZSH_HIGHLIGHT_STYLES[rc-quote]=fg=magenta
-      ZSH_HIGHLIGHT_STYLES[dollar-double-quoted-argument]=fg=magenta,bold
-      ZSH_HIGHLIGHT_STYLES[back-double-quoted-argument]=fg=magenta,bold
-      ZSH_HIGHLIGHT_STYLES[back-dollar-quoted-argument]=fg=magenta,bold
-      ZSH_HIGHLIGHT_STYLES[assign]=none
-      ZSH_HIGHLIGHT_STYLES[redirection]=fg=blue,bold
-      ZSH_HIGHLIGHT_STYLES[comment]=fg=black,bold
-      ZSH_HIGHLIGHT_STYLES[named-fd]=none
-      ZSH_HIGHLIGHT_STYLES[numeric-fd]=none
-      ZSH_HIGHLIGHT_STYLES[arg0]=fg=cyan
-      ZSH_HIGHLIGHT_STYLES[bracket-error]=fg=red,bold
-      ZSH_HIGHLIGHT_STYLES[bracket-level-1]=fg=blue,bold
-      ZSH_HIGHLIGHT_STYLES[bracket-level-2]=fg=green,bold
-      ZSH_HIGHLIGHT_STYLES[bracket-level-3]=fg=magenta,bold
-      ZSH_HIGHLIGHT_STYLES[bracket-level-4]=fg=yellow,bold
-      ZSH_HIGHLIGHT_STYLES[bracket-level-5]=fg=cyan,bold
-      ZSH_HIGHLIGHT_STYLES[cursor-matchingbracket]=standout
-    fi
-  else
-    # PROMPT='${debian_chroot:+($debian_chroot)}%n@%m:%~%(#.#.$) '
-    PROMPT="%B%{%F{203}%}%n%{%F{203}%}@%{%F{203}%}%m %{%F{41}%}%~ %{%f%}%bλ "
-
+		PROMPT="%B%{%F{203}%}%n%{%F{203}%}@%{%F{203}%}%m %{%F{41}%}%~ %{%f%}%bλ "
 fi
 unset color_prompt force_color_prompt
 
@@ -275,8 +228,11 @@ alias ll='ls -l'
 alias la='ls -A'
 alias l='ls -F'
 
-# START CUSTOM #
-# ------------ #
+# clanker
+alias qwen='ollama launch opencode --model qwen3.5:4b'
+
+# ---------------------------- START CUSTOM ---------------------------- #
+# ---------------------------------------------------------------------- #
 
 alias vim='/opt/nvim/nvim'
 alias e='/opt/nvim/nvim'
@@ -303,7 +259,8 @@ command_not_found_handler() {
   return 127
 }
 
-
+# ---------------------------- CUSTOM FUNCTIONS ---------------------------- #
+# -------------------------------------------------------------------------- #
 function fzf-lovely(){
 
   if [ "$1" = "h" ]; then
@@ -368,6 +325,35 @@ done
 echo "[✓] Initial scan + bypass attempts complete."
 }
 
+# PR fetch
+
+# Fetch a GitHub PR and create a local branch pr-N
+fetchpr() {
+	local n="$1"
+	if !command -v eza >/dev/null 2>&1; then
+		echo "Error: git not detected in your system, install it with pacman -S git"
+	fi
+
+	if [[ ! "$n" =~ '^[0-9]+$' ]]; then
+		echo "Usage: fetchpr <PR-number>"
+		return 1
+	fi
+
+	if ! git rev-parse --is-inside-work-tree &>/dev/null; then
+		echo "Error: Not inside a Git repository."
+		return 1
+	fi
+
+	if git show-ref --verify --quiet "refs/heads/pr-$n"; then
+		echo "Error: Branch pr-$n already exists."
+		return 1
+	fi
+
+	git fetch origin "pull/$n/head:pr-$n" &&
+		git switch "pr-$n"
+}
+
+
 
 # If eza is installed, then go with it
 if command -v eza >/dev/null 2>&1; then
@@ -402,3 +388,34 @@ fpath=(~/.zsh.d/ $fpath)
 
 export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
 
+
+# opencode
+export PATH=/home/n3uroh4lt/.opencode/bin:$PATH
+
+# ---------------------------- SYNTAX HIGHTLIGHTING ------------------------ #
+# -------------------------------------------------------------------------- #
+#
+# Syntax highlighting (MUST be loaded last)
+if [[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+	source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi
+
+
+typeset -gA ZSH_HIGHLIGHT_STYLES
+
+ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets pattern)
+
+ZSH_HIGHLIGHT_STYLES[default]='fg=15'
+ZSH_HIGHLIGHT_STYLES[path]='fg=15,bold'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=15'
+ZSH_HIGHLIGHT_STYLES[history-expansion]='fg=15'
+ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=cyan,bold'
+ZSH_HIGHLIGHT_STYLES[suffix-alias]='fg=green,underline'
+ZSH_HIGHLIGHT_STYLES[global-alias]='fg=green,bold'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=green,underline'
+ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=blue,bold'
+ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=green,underline'
+ZSH_HIGHLIGHT_STYLES[globbing]='fg=blue,bold'
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=yellow'
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=yellow'
+ZSH_HIGHLIGHT_STYLES[arg0]='fg=cyan'

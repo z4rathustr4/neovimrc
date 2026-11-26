@@ -26,6 +26,9 @@ vim.keymap.set({ "n", "v" }, "<leader>d", [["_d]])
 vim.keymap.set("i", "<C-c>", "<Esc>")
 
 vim.keymap.set("n", "<leader>w", "<cmd>bd<CR>")
+vim.keymap.set("n", "<leader>tn", "<cmd>tabNext<CR>")
+vim.keymap.set("n", "<leader>tp", "<cmd>tabprevious<CR>")
+vim.keymap.set("n", "<leader>te", "<cmd>tabe<CR>")
 vim.keymap.set("n", "<leader>bn", "<cmd>bnext<CR>")
 vim.keymap.set("n", "<leader>bp", "<cmd>bprevious<CR>")
 
@@ -51,8 +54,7 @@ end)
 vim.keymap.set("n", "<leader>k", "<cmd>lnext<CR>zz")
 vim.keymap.set("n", "<leader>j", "<cmd>lprev<CR>zz")
 
--- old bullcrap
--- vim.keymap.set("n", "<leader>s", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]])
+-- old bullcrap: vim.keymap.set("n", "<leader>s", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]])
 -- new rename bullcrap:
 vim.keymap.set("n", "<leader>s", function()
 	local word = vim.fn.expand("<cword>")
@@ -81,16 +83,3 @@ end)
 --]]
 vim.keymap.set('n', '<A-e>', '<C-e>', { desc = 'Scroll down, keep cursor line' })
 vim.keymap.set('n', '<C-e>', '<cmd>Bufferin<cr>', { desc = 'Bufferin', silent = true })
-
-
--- insert go if err != nil
-vim.keymap.set(
-	"n",
-	"<leader>ee",
-	"oif err != nil {<CR>}<Esc>Oreturn err<Esc>"
-)
-
--- Go / Rust build & run
-vim.keymap.set("n", "<leader>gb", "<cmd>!go build .<CR>")
-vim.keymap.set("n", "<leader>gr", "<cmd>!go run .<CR>")
-vim.keymap.set("n", "<leader>mm", "<cmd>!cargo build<CR>")

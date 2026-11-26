@@ -3,13 +3,7 @@ CompileFlags:
     - -DLOCAL
     - -Wall
     - -O2
-    - -Wextra
-    - -Wshadow
-    - -Wconversion
-    - -Wfloat-equal
-    - -Wno-unused-const-variable
-    - -Wno-sign-conversion
-    - -std=c17
+    - -std=c++11
     - -I/usr/include/c++/16
     - -I/usr/include/x86_64-linux-gnu/c++/16
     - -I/usr/include/c++/16/backward
@@ -19,3 +13,4 @@ CompileFlags:
     - -I/usr/include
 Index:
   Background: Skip
+
