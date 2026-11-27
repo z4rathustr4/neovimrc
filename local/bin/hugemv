@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+
+#####################################
+## Copyright (c) 2026 z4rathustr4. ##
+#####################################
+
+set -Eeuo pipefail
+
+# ============================================================
+# HELP
+# ============================================================
+
+show_help() {
+	cat <<'EOF'
+hugecp.sh - Copy a directory with SHA256 verification.
+
+USAGE:
+		hugecp.sh SOURCE DESTINATION
+		hugecp.sh SOURCE -d DESTINATION
+		hugecp.sh SOURCE --destination DESTINATION
+
+OPTIONS:
+		-d, --destination DIR    Destination directory (external disk).
+		-h, --help               Display this help message.
+
+EXAMPLES:
+		hugecp.sh /home/user/data /mnt/backup
+		hugecp.sh /home/user/data -d /mnt/backup
+		hugecp.sh /home/user/data --destination /mnt/backup
+		hugecp.sh --help
+
+DESCRIPTION:
+		Copies SOURCE and all its contents to DESTINATION using rsync.
+
+		Displays overall copy progress and current filename.
+
+		Generates SHA256 checksums for every regular source file,
+		verifies the destination copies, and saves the checksum
+		manifest and verification report on the destination disk.
+
+EOF
+}
+
+# ============================================================
+# ARGUMENT PARSING
+# ============================================================
+
+SOURCE=""
+DESTINATION=""
+
+if [[ $# -eq 0 ]]; then
+	show_help
+	exit 0
+fi
+
+POSITIONAL=()
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+
+		-h|--help)
+			show_help
+			exit 0
+			;;
+
+		-d|--destination)
+			if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+				echo "ERROR: $1 requires a destination directory."
+				echo
+				show_help
+				exit 1
+			fi
+
+			if [[ -n "$DESTINATION" ]]; then
+				echo "ERROR: Destination specified more than once."
+				exit 1
+			fi
+
+			DESTINATION="$2"
+			shift 2
+			;;
+
+		--destination=*)
+			if [[ -n "$DESTINATION" ]]; then
+				echo "ERROR: Destination specified more than once."
+				exit 1
+			fi
+
+			DESTINATION="${1#*=}"
+
+			if [[ -z "$DESTINATION" ]]; then
+				echo "ERROR: Empty destination directory."
+				exit 1
+			fi
+
+			shift
+			;;
+
+		-*)
+			echo "ERROR: Unknown option: $1"
+			echo
+			show_help
+			exit 1
+			;;
+
+		*)
+			POSITIONAL+=("$1")
+			shift
+			;;
+
+		esac
+	done
+
+	if [[ ${#POSITIONAL[@]} -gt 2 ]]; then
+		echo "ERROR: Too many positional arguments."
+		echo
+		show_help
+		exit 1
+	fi
+
+	if [[ ${#POSITIONAL[@]} -ge 1 ]]; then
+		SOURCE="${POSITIONAL[0]}"
+	fi
+
+# $2 specifies destination
+if [[ ${#POSITIONAL[@]} -eq 2 ]]; then
+
+	if [[ -n "$DESTINATION" ]]; then
+		echo "ERROR: Destination specified more than once."
+		exit 1
+	fi
+
+	DESTINATION="${POSITIONAL[1]}"
+fi
+
+if [[ -z "$SOURCE" || -z "$DESTINATION" ]]; then
+	echo "ERROR: Both SOURCE and DESTINATION are required."
+	echo
+	show_help
+	exit 1
+fi
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+BACKUP_NAME="$(basename "${SOURCE%/}")"
+
+# ============================================================
+# CHECK REQUIREMENTS
+# ============================================================
+
+if [[ ! -d "$SOURCE" ]]; then
+	echo "ERROR: Source directory does not exist: $SOURCE"
+	exit 1
+fi
+
+if [[ ! -d "$DESTINATION" ]]; then
+	echo "ERROR: Destination directory does not exist: $DESTINATION"
+	exit 1
+fi
+
+if ! command -v rsync >/dev/null 2>&1; then
+	echo "ERROR: rsync is not installed."
+	exit 1
+fi
+
+if ! command -v sha256sum >/dev/null 2>&1; then
+	echo "ERROR: sha256sum is not installed."
+	exit 1
+fi
+
+SOURCE="$(realpath "$SOURCE")"
+DESTINATION="$(realpath "$DESTINATION")"
+
+TARGET="$DESTINATION/$BACKUP_NAME"
+
+if [[ "$SOURCE" == "$DESTINATION"* ]] ||
+	[[ "$TARGET" == "$SOURCE" ]]; then
+echo "ERROR: Source and destination overlap."
+exit 1
+fi
+
+mkdir -p "$TARGET"
+
+CHECKSUM_FILE="$DESTINATION/${BACKUP_NAME}_SHA256SUMS.txt"
+VERIFY_REPORT="$DESTINATION/${BACKUP_NAME}_VERIFY_REPORT.txt"
+
+# ============================================================
+# CLEANUP / ERROR HANDLING
+# ============================================================
+
+trap 'echo; echo "ERROR: Operation interrupted or failed."; exit 1' ERR
+
+echo "=================================================="
+echo " VERIFIED DIRECTORY COPY"
+echo "=================================================="
+echo "Source:      $SOURCE"
+echo "Destination: $TARGET"
+echo "Started:     $(date)"
+echo "=================================================="
+
+# ============================================================
+# STEP 1: COPY
+# ============================================================
+
+echo
+echo "[1/3] COPYING FILES..."
+echo
+
+rsync -a \
+	--human-readable \
+	--info=progress2,name0 \
+	--partial \
+	--partial-dir=.rsync-partial \
+	-- "$SOURCE/" "$TARGET/"
+
+echo
+echo "COPY COMPLETED."
+
+# ============================================================
+# STEP 2: GENERATE SOURCE SHA256 CHECKSUMS
+# ============================================================
+
+echo
+echo "[2/3] GENERATING SHA256 CHECKSUMS..."
+echo
+
+TEMP_SOURCE_SUMS="$(mktemp)"
+
+cleanup() {
+	rm -f "$TEMP_SOURCE_SUMS"
+}
+trap cleanup EXIT
+
+(
+	cd "$SOURCE"
+	find . -type f -print0 |
+		sort -z |
+		xargs -0 -r sha256sum --
+	) > "$TEMP_SOURCE_SUMS"
+
+	echo "Source checksums generated."
+
+# ============================================================
+# STEP 3: VERIFY DESTINATION
+# ============================================================
+
+echo
+echo "[3/3] VERIFYING DESTINATION..."
+echo
+
+cp "$TEMP_SOURCE_SUMS" "$CHECKSUM_FILE"
+
+if (
+	cd "$TARGET"
+	sha256sum --check --quiet "$CHECKSUM_FILE"
+	); then
+
+	echo "ALL FILE CHECKSUMS MATCH."
+
+	{
+		echo "BACKUP VERIFICATION REPORT"
+		echo "=========================="
+		echo "Source: $SOURCE"
+		echo "Destination: $TARGET"
+		echo "Date: $(date)"
+		echo "Result: SUCCESS"
+		echo "All source file SHA256 checksums match."
+		echo "Checksum manifest: $CHECKSUM_FILE"
+	} | tee "$VERIFY_REPORT"
+
+else
+
+	echo "VERIFICATION FAILED!"
+
+	{
+		echo "BACKUP VERIFICATION REPORT"
+		echo "=========================="
+		echo "Source: $SOURCE"
+		echo "Destination: $TARGET"
+		echo "Date: $(date)"
+		echo "Result: FAILED"
+		echo "One or more destination files failed verification."
+		echo "Checksum manifest: $CHECKSUM_FILE"
+	} | tee "$VERIFY_REPORT"
+
+exit 1
+fi
+
+# ============================================================
+# FINISHED
+# ============================================================
+
+echo
+echo "=================================================="
+echo " BACKUP COMPLETED SUCCESSFULLY"
+echo "=================================================="
+echo "Backup location: $TARGET"
+echo "SHA256 manifest: $CHECKSUM_FILE"
+echo "Verification:    $VERIFY_REPORT"
+echo "Finished:        $(date)"
+echo "=================================================="
+
