@@ -1,6 +1,6 @@
 return {
 	spec = {
-		{ src = "https://github.com/nvim-telescope/telescope.nvim", version = "0.1.5" },
+		{ src = "https://github.com/nvim-telescope/telescope.nvim" },
 		{ src = "https://github.com/nvim-lua/plenary.nvim" },
 	},
 

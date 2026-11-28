@@ -19,6 +19,7 @@ plugins=(
     virtualenv
     zsh-autosuggestions
     zsh-interactive-cd
+		bob
 )
 source "$ZSH/oh-my-zsh.sh"
 
@@ -234,8 +235,8 @@ alias qwen='ollama launch opencode --model qwen3.5:4b'
 # ---------------------------- START CUSTOM ---------------------------- #
 # ---------------------------------------------------------------------- #
 
-alias vim='/opt/nvim/nvim'
-alias e='/opt/nvim/nvim'
+alias vim='nvim'
+alias e='nvim'
 alias rcp='rsync -a --progress --stats '
 alias fd='fdfind'
 alias gits='git status'
@@ -384,7 +385,10 @@ if [ -d "/opt/platform-tools" ] ; then
 	export PATH="/opt/platform-tools:$PATH"
 fi
 
-fpath=(~/.zsh.d/ $fpath)
+fpath=(
+	~/.zsh.d/
+	~/.local/share/zsh/site-functions
+	$fpath)
 
 export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
 
