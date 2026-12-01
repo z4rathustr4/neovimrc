@@ -430,3 +430,4 @@ export ANTHROPIC_AUTH_TOKEN="ollama"
 export ANTHROPIC_API_KEY=""
 export CLAUDE_CODE_AUTO_MODE_SERVER=0
 export CLAUDE_CODE_AUTO_MODE_MODEL='qwen3.5:9b'
+export PATH="$HOME/Applications/dxc-linux/bin:$PATH"
