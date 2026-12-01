@@ -12,9 +12,6 @@ autocmd("TextYankPost", {
 			higroup = "IncSearch",
 			timeout = 40,
 		})
-		-- deprecated
-		-- vim.highlight.on_yank({
-		-- })
 	end,
 })
 
