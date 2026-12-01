@@ -370,7 +370,7 @@ source /usr/share/fzf/key-bindings.zsh
 source /usr/share/fzf/completion.zsh
 export PATH="$PATH:/opt/nvim-linux-x86_64/bin"
 export PATH="$PATH:$HOME/.local/bin"
-export EDITOR=/opt/nvim/nvim
+export EDITOR=nvim
 export GPG_TTY=$(tty)
 
 # Golang
@@ -423,3 +423,8 @@ ZSH_HIGHLIGHT_STYLES[globbing]='fg=blue,bold'
 ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[arg0]='fg=cyan'
+export ANTHROPIC_BASE_URL="http://127.0.0.1:11434"
+export ANTHROPIC_AUTH_TOKEN="ollama"
+export ANTHROPIC_API_KEY=""
+export CLAUDE_CODE_AUTO_MODE_SERVER=0
+export CLAUDE_CODE_AUTO_MODE_MODEL='qwen3.5:9b'
