@@ -13,15 +13,20 @@ setopt promptsubst         # enable command substitution in prompt
 # oh-my-zsh stuff
 export ZSH="$HOME/.oh-my-zsh"
 
+if (( EUID == 0)) ;then
+	unset ZSH
+fi
+
 # Plugins MUST be declared before loading Oh My Zsh
 plugins=(
-    fzf
-    virtualenv
-    zsh-autosuggestions
-    zsh-interactive-cd
-		bob
+	fzf
+	virtualenv
+	zsh-autosuggestions
+	zsh-interactive-cd
+	colored-man-pages
+	bob
+	git-prompt
 )
-source "$ZSH/oh-my-zsh.sh"
 
 # LS_COLORS theme
 # Source:
@@ -53,38 +58,47 @@ bindkey '^[[Z' undo                               # shift + tab undo last action
 autoload -Uz compinit
 
 for dump in ~/.config/zsh/zcompdump(N.mh+24); do
-  compinit -d ~/.config/zsh/zcompdump
+	compinit -d ~/.config/zsh/zcompdump
 done
 
 compinit -C -d ~/.config/zsh/zcompdump
 
 autoload -Uz add-zsh-hook
 autoload -Uz vcs_info
-precmd () { vcs_info }
+
+# Completion menu
+
+# Use vivid's GNU LS_COLORS for completion candidates
+
+# Highlight the currently selected completion candidate
+zle_highlight+=(region:bg=#eadab1)
 
 zstyle ':completion:*' verbose true
 zstyle ':completion:*:warnings' format "%B%F{red}No matches for:%f %F{white}%d%b"
 zstyle ':completion:*:descriptions' format '%F{yellow}[-- %d --]%f'
 zstyle ':vcs_info:*' formats ' %B%s-[%F{blue}%f %F{yellow}%b%f]-'
 zstyle ':completion:*' matcher-list \
-  'm:{a-zA-Z}={A-Za-z}' \
-  '+r:|[._-]=* r:|=*' \
-  '+l:|=*'
-  zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS} 'ma=41;5;15;1'
+	'm:{a-zA-Z}={A-Za-z}' \
+	'+r:|[._-]=* r:|=*' \
+	'+l:|=*'
+#zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS} 'ma=41;5;15;1'
+zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
 
-  zstyle ':completion:*:*:*:*:*' menu select
-  zstyle ':completion:*' auto-description 'specify: %d'
-  zstyle ':completion:*' completer _expand _complete
-  zstyle ':completion:*' format 'Completing %d'
-  zstyle ':completion:*' group-name ''
-  zstyle ':completion:*' list-colors ''
-  zstyle ':completion:*' list-prompt %SAt %p: Hit TAB for more, or the character to insert%s
-  # zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
-  zstyle ':completion:*' rehash true
-  zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
-  zstyle ':completion:*' use-compctl false
-  zstyle ':completion:*' verbose true
-  zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
+	# Completion menu
+	zstyle ':completion:*:*:*:*:*' menu select
+	zstyle ':completion:*' auto-description 'specify: %d'
+	zstyle ':completion:*' completer _expand _complete
+	zstyle ':completion:*' format 'Completing %d'
+	zstyle ':completion:*' group-name ''
+	#  zstyle ':completion:*' list-colors '' -- retarded me
+	zstyle ':completion:*' list-prompt %SAt %p: Hit TAB for more, or the character to insert%s
+	#  zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+	zstyle ':completion:*' rehash true
+	zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
+	zstyle ':completion:*' use-compctl false
+	zstyle ':completion:*' verbose true
+	zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
+	zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
 
 # History configurations
 HISTFILE=~/.zsh_history
@@ -105,123 +119,120 @@ TIMEFMT=$'\nreal\t%E\nuser\t%U\nsys\t%S\ncpu\t%P'
 # make less more friendly for non-text input files, see lesspipe(1)
 #[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
 
-# set variable identifying the chroot you work in (used in the prompt below)
-if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
-  debian_chroot=$(cat /etc/debian_chroot)
-fi
-
-force_color_prompt=yes
-
-if [ -n "$force_color_prompt" ]; then
-  if [ -x /usr/bin/tput ] && tput setaf 1 >&/dev/null; then
-    # We have color support; assume it's compliant with Ecma-41
-    # (ISO/IEC-6429). (Lack of such support is extremely rare, and such
-    # a case would tend to support setf rather than setaf.)
-    color_prompt=yes
-  else
-    color_prompt=
-  fi
-fi
-
-virtualenv_prompt() {
-  if [[ -n "$VIRTUAL_ENV" ]]; then
-    echo "%{%B%F{white}%}($(basename "$VIRTUAL_ENV")) %{%f%b%}"
-  fi
-}
-
-
-configure_prompt() {
-  prompt_symbol=
-  # Skull emoji for root terminal
-  #[ "$EUID" -eq 0 ] && prompt_symbol=💀
-  case "$PROMPT_ALTERNATIVE" in
-    twoline)
-      PROMPT='$(virtualenv_prompt)%B%{%F{203}%}%n@%m %{%F{41}%}%~ %{%f%}%bλ '
-      ;;
-    oneline)
-      PROMPT='$(virtualenv_prompt)%B%{%F{203}%}%n@%m %{%F{41}%}%~ %{%f%}%bλ '
-      ;;
-    backtrack)
-      PROMPT='$(virtualenv_prompt)%B%{%F{203}%}%n@%m %{%F{41}%}%~ %{%f%}%bλ '
-      ;;
-  esac
-  unset prompt_symbol
-}
-
-PROMPT_ALTERNATIVE=twoline
+# for precmd() to fucking work, check L180 and L196
 NEWLINE_BEFORE_PROMPT=yes
 
-if [ "$color_prompt" = yes ]; then
-	# override default virtualenv indicator in prompt
-	VIRTUAL_ENV_DISABLE_PROMPT=1
+# for really long paths, this bullshit:
+prompt_compact_path() {
+	local path="${PWD/#$HOME/~}"
+	local -a parts
+	parts=("${(@s:/:)path}")
+	local count=${#parts}
+		local keep=3
+		if (( count <= keep + 1 )); then
+			print -r -- "$path"
+			return
+		fi
 
-	configure_prompt
+		local result="${parts[1]}"
+		for (( i = 2; i <= count - keep; i++ )); do
+			result+="/${parts[i][1]}"
+		done
 
-		PROMPT="%B%{%F{203}%}%n%{%F{203}%}@%{%F{203}%}%m %{%F{41}%}%~ %{%f%}%bλ "
-fi
-unset color_prompt force_color_prompt
+		for (( i = count - keep + 1; i <= count; i++ )); do
+			result+="/${parts[i]}"
+		done
 
-toggle_oneline_prompt(){
-  if [ "$PROMPT_ALTERNATIVE" = oneline ]; then
-    PROMPT_ALTERNATIVE=twoline
-  else
-    PROMPT_ALTERNATIVE=oneline
-  fi
-  configure_prompt
-  zle reset-prompt
+		print -r -- "$result"
 }
-zle -N toggle_oneline_prompt
-# bindkey ^P toggle_oneline_prompt
+
+# new prompt
+autoload -Uz colors
+colors
+
+
+# PROMPT_USER_HOST='%F{#ff7b72}' -- naaah
+PROMPT_USER_HOST='%{%F{203}%}'
+PROMPT_DIR='%F{#79c0ff}'
+PROMPT_BRACKET='%F{#f2cc60}'
+PROMPT_SUCCESS='%F{#20f040}'
+PROMPT_ERROR='%F{#f62324}'
+PROMPT_LAMBDA='%F{#eadab1}λ'
+PROMPT_BOLD='%B'
+PROMPT_EBOLD='%b'
+PROMPT_RESET='%f'
+
+if (( EUID == 0 )); then
+	PROMPT_LAMBDA='%B%K{#f62324}%F{#ffffff}λ%b%f%k'
+else
+	PROMPT_LAMBDA='%B%F{#eadab1}λ%b%f'
+fi
+
+# exit status
+set_prompt_status() {
+	local exit_code=$?
+
+	if (( exit_code == 0 )); then
+		PROMPT_STATUS="${PROMPT_SUCCESS}(${exit_code})"
+	else
+		PROMPT_STATUS="${PROMPT_ERROR}(${exit_code})"
+	fi
+}
+# update status before each prompt
+precmd_functions+=(set_prompt_status)
+
+# huge ass prompt definition
+PROMPT='${PROMPT_BOLD}${PROMPT_BRACKET}[${PROMPT_USER_HOST}%n@%m ${PROMPT_DIR}$(prompt_compact_path)${PROMPT_RESET}${PROMPT_BRACKET}] ${PROMPT_STATUS}${PROMPT_BRACKET}${PROMPT_EBOLD} ${PROMPT_LAMBDA}${PROMPT_RESET} '
+
+
 
 # If this is an xterm set the title to user@host:dir
 case "$TERM" in
-  xterm*|rxvt*|Eterm|aterm|kterm|gnome*|alacritty)
-    TERM_TITLE=$'\e]0;${debian_chroot:+($debian_chroot)}${VIRTUAL_ENV:+($(basename $VIRTUAL_ENV))}%n@%m: %~\a'
-    ;;
-  *)
-    ;;
+	xterm*|rxvt*|Eterm|aterm|kterm|gnome*|alacritty|st*)
+		precmd() {
+			print -Pn "\e]0;${VIRTUAL_ENV:+($(basename "$VIRTUAL_ENV"))}%n@%m: %~\a"
+		}
+	;;
 esac
 
 precmd() {
-  # Print the previously configured title
-  print -Pnr -- "$TERM_TITLE"
+	# Update terminal title
+	print -Pn "\e]0;%n@%m: %~\a"
 
-    # Print a new line before the prompt, but only if it is not the first line
-    if [ "$NEWLINE_BEFORE_PROMPT" = yes ]; then
-      if [ -z "$_NEW_LINE_BEFORE_PROMPT" ]; then
-        _NEW_LINE_BEFORE_PROMPT=1
-      else
-        print ""
-      fi
-    fi
-  }
+	# Print a new line before the prompt, but only if it is not the first line
+	if [[ "$NEWLINE_BEFORE_PROMPT" == yes ]]; then
+		if [[ -z "$_NEW_LINE_BEFORE_PROMPT" ]]; then
+			_NEW_LINE_BEFORE_PROMPT=1
+		else
+			print ""
+		fi
+	fi
 
+	vcs_info
+}
 # enable color support of ls, less and man, and also add handy aliases
 if [ -x /usr/bin/dircolors ]; then
-  # test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
-  export LS_COLORS="$LS_COLORS:ow=30;44:" # fix ls color for folders with 777 permissions
+	# test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+	export LS_COLORS="$LS_COLORS:ow=30;44:" # fix ls color for folders with 777 permissions
 
-  alias ls='ls --color=auto'
-  #alias dir='dir --color=auto'
-  #alias vdir='vdir --color=auto'
+	alias ls='ls --color=auto'
+	#alias dir='dir --color=auto'
+	#alias vdir='vdir --color=auto'
 
-  alias grep='grep --color=auto'
-  alias fgrep='fgrep --color=auto'
-  alias egrep='egrep --color=auto'
-  alias diff='diff --color=auto'
-  alias ip='ip --color=auto'
+	alias grep='grep --color=auto'
+	alias fgrep='fgrep --color=auto'
+	alias egrep='egrep --color=auto'
+	alias diff='diff --color=auto'
+	alias ip='ip --color=auto'
 
-  export LESS_TERMCAP_mb=$'\E[1;31m'     # begin blink
-  export LESS_TERMCAP_md=$'\E[1;36m'     # begin bold
-  export LESS_TERMCAP_me=$'\E[0m'        # reset bold/blink
-  export LESS_TERMCAP_so=$'\E[01;33m'    # begin reverse video
-  export LESS_TERMCAP_se=$'\E[0m'        # reset reverse video
-  export LESS_TERMCAP_us=$'\E[1;32m'     # begin underline
-  export LESS_TERMCAP_ue=$'\E[0m'        # reset underline
+	export LESS_TERMCAP_mb=$'\E[1;31m'     # begin blink
+	export LESS_TERMCAP_md=$'\E[1;36m'     # begin bold
+	export LESS_TERMCAP_me=$'\E[0m'        # reset bold/blink
+	export LESS_TERMCAP_so=$'\E[01;33m'    # begin reverse video
+	export LESS_TERMCAP_se=$'\E[0m'        # reset reverse video
+	export LESS_TERMCAP_us=$'\E[1;32m'     # begin underline
+	export LESS_TERMCAP_ue=$'\E[0m'        # reset underline
 
-    # Take advantage of $LS_COLORS for completion as well
-    zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-    zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
 fi
 
 # some more ls aliases
@@ -245,82 +256,82 @@ alias commit='git commit -S -a'
 
 # enable auto-suggestions based on the history
 if [ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
-  . /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-  # change suggestion color
-  ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#999'
+	. /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+	# change suggestion color
+	ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#999'
 fi
 
 # enable command-not-found if installed
 if [ -f /etc/zsh_command_not_found ]; then
-  . /etc/zsh_command_not_found
+	. /etc/zsh_command_not_found
 fi
 
 command_not_found_handler() {
-  printf "%s%s? Whatcha mean?\n" "$acc" "$0" >&2
-  return 127
+	printf "%s%s? Whatcha mean?\n" "$acc" "$0" >&2
+	return 127
 }
 
 # ---------------------------- CUSTOM FUNCTIONS ---------------------------- #
 # -------------------------------------------------------------------------- #
 function fzf-lovely(){
 
-  if [ "$1" = "h" ]; then
-    fzf -m --reverse --preview-window down:20 --preview '[[ $(file --mime {}) =~ binary ]] &&
-      echo {} is a binary file ||
-      (bat --style=numbers --color=always {} ||
-      highlight -O ansi -l {} ||
-      coderay {} ||
-      rougify {} ||
-      cat {}) 2> /dev/null | head -500'
+	if [ "$1" = "h" ]; then
+		fzf -m --reverse --preview-window down:20 --preview '[[ $(file --mime {}) =~ binary ]] &&
+			echo {} is a binary file ||
+			(bat --style=numbers --color=always {} ||
+			highlight -O ansi -l {} ||
+			coderay {} ||
+			rougify {} ||
+			cat {}) 2> /dev/null | head -500'
 
-  else
-    fzf -m --preview '[[ $(file --mime {}) =~ binary ]] &&
-      echo {} is a binary file ||
-      (bat --style=numbers --color=always {} ||
-      highlight -O ansi -l {} ||
-      coderay {} ||
-      rougify {} ||
-      cat {}) 2> /dev/null | head -500'
-  fi
+	else
+		fzf -m --preview '[[ $(file --mime {}) =~ binary ]] &&
+			echo {} is a binary file ||
+			(bat --style=numbers --color=always {} ||
+			highlight -O ansi -l {} ||
+			coderay {} ||
+			rougify {} ||
+			cat {}) 2> /dev/null | head -500'
+	fi
 }
 
 
 function settarget() {
-  if [ -z "$1" ]; then
-    echo "Usage: settarget <IPv4_address>"
-    return 1
-  fi
-  export TARGET="$1"
-  echo "TARGET set to '$TARGET'"
+	if [ -z "$1" ]; then
+		echo "Usage: settarget <IPv4_address>"
+		return 1
+	fi
+	export TARGET="$1"
+	echo "TARGET set to '$TARGET'"
 }
 
 
 function htbferox() {
-  if [ -z "$1" ]; then
-    echo "Usage: htbferox <full-url>"
-    return 1
-  fi
+	if [ -z "$1" ]; then
+		echo "Usage: htbferox <full-url>"
+		return 1
+	fi
 
-  TARGET="$1"
-  WORDLIST="/usr/share/seclists/Discovery/Web-Content/directory-list-2.3-small.txt"
-  THREADS=20
-  DEPTH=3
+	TARGET="$1"
+	WORDLIST="/usr/share/seclists/Discovery/Web-Content/directory-list-2.3-small.txt"
+	THREADS=20
+	DEPTH=3
 
-  echo "[*] Starting feroxbuster on $TARGET ..."
-  OUTPUT_FILE="$(basename "$TARGET" | tr '/' '_').log"
-  feroxbuster --url "$TARGET" --wordlist "$WORDLIST" --depth "$DEPTH" --threads "$THREADS" --quiet -o "$OUTPUT_FILE"
+	echo "[*] Starting feroxbuster on $TARGET ..."
+	OUTPUT_FILE="$(basename "$TARGET" | tr '/' '_').log"
+	feroxbuster --url "$TARGET" --wordlist "$WORDLIST" --depth "$DEPTH" --threads "$THREADS" --quiet -o "$OUTPUT_FILE"
 
-  echo "[*] Checking for 403/401 responses..."
-  # Extract URLs with 403/401
-  grep -E "\s(403|401)\s" ferox-initial.log | awk '{print $2}' | while read -r url; do
-  echo "[!] Found protected URL: $url"
-  echo "[*] Trying common bypass tricks..."
+	echo "[*] Checking for 403/401 responses..."
+	# Extract URLs with 403/401
+	grep -E "\s(403|401)\s" ferox-initial.log | awk '{print $2}' | while read -r url; do
+	echo "[!] Found protected URL: $url"
+	echo "[*] Trying common bypass tricks..."
 
-  for bypass in "/." "/..;/" "%2e/" "%2e%2e/" "/%2e%2e/" "/%20/" "/%09/" "//" "/./"; do
-    try_url="${url}${bypass}"
-    echo "[*] Testing $try_url"
-    curl -sk -o /dev/null -w "%{http_code} %{url_effective}\n" "$try_url" | grep -E "200|301|302"
-  done
+	for bypass in "/." "/..;/" "%2e/" "%2e%2e/" "/%2e%2e/" "/%20/" "/%09/" "//" "/./"; do
+		try_url="${url}${bypass}"
+		echo "[*] Testing $try_url"
+		curl -sk -o /dev/null -w "%{http_code} %{url_effective}\n" "$try_url" | grep -E "200|301|302"
+	done
 done
 
 echo "[✓] Initial scan + bypass attempts complete."
@@ -358,28 +369,30 @@ fetchpr() {
 
 # If eza is installed, then go with it
 if command -v eza >/dev/null 2>&1; then
-  alias ls='eza -l --group-directories-first --color=auto'
+	alias ls='eza -l --group-directories-first --color=auto'
 fi
 
 # same with batcat
 if command -v batcat >/dev/null 2>&1; then
-  alias cat='batcat --color=always'
+	alias cat='batcat --color=always'
 fi
 
 source /usr/share/fzf/key-bindings.zsh
 source /usr/share/fzf/completion.zsh
 export PATH="$PATH:/opt/nvim-linux-x86_64/bin"
 export PATH="$PATH:$HOME/.local/bin"
-export EDITOR=nvim
+export EDITOR=$(which nvim)
 export GPG_TTY=$(tty)
 
 # Golang
 #export GOPATH=$HOME/go
 #export PATH=$PATH:$GOROOT/bin:$GOPATH/bin
 
-# Rust
-. "$HOME/.cargo/env"
 
+if (( EUID != 0 )); then
+	# Rust
+	. "$HOME/.cargo/env"
+fi
 
 if [ -d "/opt/platform-tools" ] ; then
 	export PATH="/opt/platform-tools:$PATH"
@@ -390,7 +403,7 @@ fpath=(
 	~/.local/share/zsh/site-functions
 	$fpath)
 
-export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
+	export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
 
 
 # opencode
