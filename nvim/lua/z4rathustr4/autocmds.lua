@@ -8,6 +8,7 @@ autocmd("TextYankPost", {
 	group = yank_group,
 	pattern = "*",
 	callback = function()
+		-- TODO: add this to `main` branch
 		vim.hl.hl_op({
 			higroup = "IncSearch",
 			timeout = 40,
