@@ -67,9 +67,6 @@ autoload -Uz add-zsh-hook
 autoload -Uz vcs_info
 
 # Completion menu
-
-# Use vivid's GNU LS_COLORS for completion candidates
-
 # Highlight the currently selected completion candidate
 zle_highlight+=(region:bg=#eadab1)
 
@@ -210,41 +207,102 @@ precmd() {
 
 	vcs_info
 }
-# enable color support of ls, less and man, and also add handy aliases
-if [ -x /usr/bin/dircolors ]; then
-	# test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
-	export LS_COLORS="$LS_COLORS:ow=30;44:" # fix ls color for folders with 777 permissions
 
-	alias ls='ls --color=auto'
-	#alias dir='dir --color=auto'
-	#alias vdir='vdir --color=auto'
+#==============================================================================
+#======== are there basic utils replacements in this system? ==================
+#==============================================================================
 
-	alias grep='grep --color=auto'
-	alias fgrep='fgrep --color=auto'
-	alias egrep='egrep --color=auto'
-	alias diff='diff --color=auto'
-	alias ip='ip --color=auto'
+# check if exists in $PATH helper
+has_cmd() {
+    (( $+commands[$1] ))
+}
 
-	export LESS_TERMCAP_mb=$'\E[1;31m'     # begin blink
-	export LESS_TERMCAP_md=$'\E[1;36m'     # begin bold
-	export LESS_TERMCAP_me=$'\E[0m'        # reset bold/blink
-	export LESS_TERMCAP_so=$'\E[01;33m'    # begin reverse video
-	export LESS_TERMCAP_se=$'\E[0m'        # reset reverse video
-	export LESS_TERMCAP_us=$'\E[1;32m'     # begin underline
-	export LESS_TERMCAP_ue=$'\E[0m'        # reset underline
+# if eza exists in $PATH, go with it
+if has_cmd eza; then
+	alias ls='eza -l --color=auto --group-directories-first' # all this redundancy
+	alias l='eza -l --color=auto --group-directories-first' # is for typos,
+	alias ll='eza -lh --color=auto --group-directories-first' # scientifically proven to work
+	alias la='eza -la --color=auto --group-directories-first'
+	alias lt='eza --tree --color=auto --group-directories-first'
+else
+	# at lease use GNU ls color support right?
+	if command ls --color=auto -d . >/dev/null 2>&1; then
+		alias ls='ls -l --color=auto'
+	fi
 
+	alias l='ls -l -F'
+	alias ll='ls -lh'
+	alias la='ls -A'
 fi
 
-# some more ls aliases
-alias ll='ls -l'
-alias la='ls -A'
-alias l='ls -F'
+# if bat || batcat exists in $PATH, go with either
+if has_cmd bat; then
+	alias cat='bat --paging=never --style=plain'
+elif has_cmd batcat; then
+	alias cat='batcat --paging=never --style=plain'
+fi
+
+# if fdfind exists in $PATH, go with it. (i never install it lmao)
+if has_cmd fd; then
+	:
+elif has_cmd fdfind; then
+	alias fd='fdfind'
+fi
+
+# use dircolors
+if has_cmd dircolors; then
+	if [[ -r ~/.dircolors ]]; then
+		eval "$(dircolors -b ~/.dircolors)"
+	else
+		eval "$(dircolors -b)"
+	fi
+
+		# Fix colors for world-writable directories
+		export LS_COLORS="${LS_COLORS:+${LS_COLORS}:}ow=30;44"
+fi
+
+# enable colors for common utilities
+if has_cmd grep; then
+	alias grep='grep --color=auto'
+fi
+
+if has_cmd diff; then
+	alias diff='diff --color=auto'
+fi
+
+if has_cmd ip; then
+	alias ip='ip --color=auto'
+fi
+
+# less and man color support
+if has_cmd less; then
+	export LESS_TERMCAP_mb=$'\E[1;31m'
+	export LESS_TERMCAP_md=$'\E[1;36m'
+	export LESS_TERMCAP_me=$'\E[0m'
+	export LESS_TERMCAP_so=$'\E[01;33m'
+	export LESS_TERMCAP_se=$'\E[0m'
+	export LESS_TERMCAP_us=$'\E[1;32m'
+	export LESS_TERMCAP_ue=$'\E[0m'
+fi
+
+# vvvvvvvv let's deprecate this vvvvvvvvv
+# some more ls/eza aliases
+# if command -v eza >/dev/null 2>&1; then
+# 	alias ll='eza -l'
+# 	alias la='eza -A'
+# 	alias l='eza -F'
+# else
+# 	alias ll='ls -l'
+# 	alias la='ls -A'
+# 	alias l='ls -F'
+# fi
+
+#==============================================================================
+#======== unconditional aliases ===============================================
+#==============================================================================
 
 # clanker
-alias qwen='ollama launch opencode --model qwen3.5:4b'
-
-# ---------------------------- START CUSTOM ---------------------------- #
-# ---------------------------------------------------------------------- #
+alias qwen='ollama launch claude --model qwen3.5:4b'
 
 alias vim='nvim'
 alias e='nvim'
@@ -271,10 +329,12 @@ command_not_found_handler() {
 	return 127
 }
 
-# ---------------------------- CUSTOM FUNCTIONS ---------------------------- #
-# -------------------------------------------------------------------------- #
-function fzf-lovely(){
+# ==============================================================================
+# ============================ CUSTOM FUNCTIONS ================================
+# ==============================================================================
+# maybe i should abstract all of this bullshit into another file?
 
+function fzf-lovely(){
 	if [ "$1" = "h" ]; then
 		fzf -m --reverse --preview-window down:20 --preview '[[ $(file --mime {}) =~ binary ]] &&
 			echo {} is a binary file ||
@@ -283,7 +343,6 @@ function fzf-lovely(){
 			coderay {} ||
 			rougify {} ||
 			cat {}) 2> /dev/null | head -500'
-
 	else
 		fzf -m --preview '[[ $(file --mime {}) =~ binary ]] &&
 			echo {} is a binary file ||
@@ -294,7 +353,6 @@ function fzf-lovely(){
 			cat {}) 2> /dev/null | head -500'
 	fi
 }
-
 
 function settarget() {
 	if [ -z "$1" ]; then
@@ -337,9 +395,7 @@ done
 echo "[✓] Initial scan + bypass attempts complete."
 }
 
-# PR fetch
-
-# Fetch a GitHub PR and create a local branch pr-N
+# Fetch a PR and create a local branch pr-N
 fetchpr() {
 	local n="$1"
 	if !command -v eza >/dev/null 2>&1; then
@@ -365,32 +421,30 @@ fetchpr() {
 		git switch "pr-$n"
 }
 
-
-
-# If eza is installed, then go with it
-if command -v eza >/dev/null 2>&1; then
-	alias ls='eza -l --group-directories-first --color=auto'
-fi
-
-# same with batcat
-if command -v batcat >/dev/null 2>&1; then
-	alias cat='batcat --color=always'
-fi
-
+# source and export a buncha stuffs
 source /usr/share/fzf/key-bindings.zsh
 source /usr/share/fzf/completion.zsh
 export PATH="$PATH:/opt/nvim-linux-x86_64/bin"
 export PATH="$PATH:$HOME/.local/bin"
 export EDITOR=$(which nvim)
 export GPG_TTY=$(tty)
+export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
 
-# Golang
-#export GOPATH=$HOME/go
-#export PATH=$PATH:$GOROOT/bin:$GOPATH/bin
+# Testing clanker stuffs
+export ANTHROPIC_BASE_URL="http://127.0.0.1:11434"
+export ANTHROPIC_AUTH_TOKEN="ollama"
+export ANTHROPIC_API_KEY=""
+export CLAUDE_CODE_AUTO_MODE_SERVER=0
+export CLAUDE_CODE_AUTO_MODE_MODEL='qwen3.5:4b'
 
+# more clanker bullshit
+export PATH=/home/n3uroh4lt/.opencode/bin:$PATH
 
+# hehe
+export PATH="$HOME/Applications/dxc-linux/bin:$PATH"
+
+# Rust
 if (( EUID != 0 )); then
-	# Rust
 	. "$HOME/.cargo/env"
 fi
 
@@ -401,18 +455,16 @@ fi
 fpath=(
 	~/.zsh.d/
 	~/.local/share/zsh/site-functions
-	$fpath)
-
-	export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
+$fpath)
 
 
-# opencode
-export PATH=/home/n3uroh4lt/.opencode/bin:$PATH
 
-# ---------------------------- SYNTAX HIGHTLIGHTING ------------------------ #
-# -------------------------------------------------------------------------- #
-#
-# Syntax highlighting (MUST be loaded last)
+
+# ================================================ #
+# ============= SYNTAX HIGHTLIGHTING ============= #
+# ================================================ #
+
+# Syntax highlighting (must be loaded last)
 if [[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
 	source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
@@ -436,11 +488,3 @@ ZSH_HIGHLIGHT_STYLES[globbing]='fg=blue,bold'
 ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[arg0]='fg=cyan'
-
-# Testing clanker stuffs
-export ANTHROPIC_BASE_URL="http://127.0.0.1:11434"
-export ANTHROPIC_AUTH_TOKEN="ollama"
-export ANTHROPIC_API_KEY=""
-export CLAUDE_CODE_AUTO_MODE_SERVER=0
-export CLAUDE_CODE_AUTO_MODE_MODEL='qwen3.5:9b'
-export PATH="$HOME/Applications/dxc-linux/bin:$PATH"
