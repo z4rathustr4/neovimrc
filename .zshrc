@@ -17,7 +17,7 @@ if (( EUID == 0)) ;then
 	unset ZSH
 fi
 
-# Plugins MUST be declared before loading Oh My Zsh
+# plugins
 plugins=(
 	fzf
 	virtualenv
@@ -28,19 +28,39 @@ plugins=(
 	git-prompt
 )
 
-# LS_COLORS theme
-# Source:
-# wget "https://github.com/sharkdp/vivid/releases/download/v0.8.0/vivid_0.8.0_amd64.deb"
-# sudo dpkg -i vivid_0.8.0_amd64.deb
-export LS_COLORS="$(vivid generate snazzy)"
+# add user completion functions before compinit runs.
+fpath=(
+	"$HOME/.zsh.d"
+	"$HOME/.local/share/zsh/site-functions"
+	$fpath
+)
 
-WORDCHARS=${WORDCHARS//\/} # Don't consider certain characters part of the word
+# load oh my zsh for non-root shells where it is enabled.
+if [[ -n "$ZSH" && -r "$ZSH/oh-my-zsh.sh" ]]; then
+	mkdir -p "$HOME/.config/zsh"
+	export ZSH_COMPDUMP="$HOME/.config/zsh/zcompdump"
+	source "$ZSH/oh-my-zsh.sh"
+fi
+
+# LS_COLORS theme
+# Source: https://github.com/sharkdp/vivid/
+# or simply: pacman -S vivid
+if command -v vivid >/dev/null 2>&1; then
+	export LS_COLORS="$(vivid generate snazzy)"
+fi
+
+WORDCHARS=${WORDCHARS//\/} # don't consider certain characters part of the word
 
 # hide EOL sign ('%')
 PROMPT_EOL_MARK=""
 
 # configure key keybindings
 bindkey -e                                        # emacs key bindings
+# up/down search history using the text already typed.
+zmodload zsh/terminfo
+[[ -n "${terminfo[kcuu1]}" ]] && bindkey "${terminfo[kcuu1]}" history-beginning-search-backward
+[[ -n "${terminfo[kcud1]}" ]] && bindkey "${terminfo[kcud1]}" history-beginning-search-forward
+
 bindkey ' ' magic-space                           # do history expansion on space
 bindkey '^U' backward-kill-line                   # ctrl + U
 bindkey '^[[3;5~' kill-word                       # ctrl + Supr
@@ -53,21 +73,24 @@ bindkey '^[[H' beginning-of-line                  # home
 bindkey '^[[F' end-of-line                        # end
 bindkey '^[[Z' undo                               # shift + tab undo last action
 
-# Custom completion settings, shamelessly stolen from https://github.com/gh0stzk/dotfiles
-# Props to him!
-autoload -Uz compinit
+# custom completion settings, shamelessly stolen from https://github.com/gh0stzk/dotfiles
+# props to him!
+# also completion initialization fallback for shells not initialized by oh my zsh.
+if [[ -z "$ZSH" || ! -r "$ZSH/oh-my-zsh.sh" ]]; then
+	autoload -Uz compinit
+	zmodload zsh/datetime
+	mkdir -p "$HOME/.config/zsh"
+	if [[ ! -e "$HOME/.config/zsh/zcompdump" ]] || (( EPOCHSECONDS - $(stat -c %Y "$HOME/.config/zsh/zcompdump" 2>/dev/null || echo 0) > 86400 )); then
+		compinit -d "$HOME/.config/zsh/zcompdump"
+	else
+		compinit -C -d "$HOME/.config/zsh/zcompdump"
+	fi
+fi
 
-for dump in ~/.config/zsh/zcompdump(N.mh+24); do
-	compinit -d ~/.config/zsh/zcompdump
-done
-
-compinit -C -d ~/.config/zsh/zcompdump
-
-autoload -Uz add-zsh-hook
 autoload -Uz vcs_info
 
-# Completion menu
-# Highlight the currently selected completion candidate
+# completion menu
+# highlight the currently selected completion candidate
 zle_highlight+=(region:bg=#eadab1)
 
 zstyle ':completion:*' verbose true
@@ -78,11 +101,10 @@ zstyle ':completion:*' matcher-list \
 	'm:{a-zA-Z}={A-Za-z}' \
 	'+r:|[._-]=* r:|=*' \
 	'+l:|=*'
-#zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS} 'ma=41;5;15;1'
 zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
 
-	# Completion menu
-	zstyle ':completion:*:*:*:*:*' menu select
+# completion menu
+zstyle ':completion:*:*:*:*:*' menu select
 	zstyle ':completion:*' auto-description 'specify: %d'
 	zstyle ':completion:*' completer _expand _complete
 	zstyle ':completion:*' format 'Completing %d'
@@ -97,7 +119,7 @@ zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
 	zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
 	zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
 
-# History configurations
+# history configurations
 HISTFILE=~/.zsh_history
 HISTSIZE=1000
 SAVEHIST=2000
@@ -116,7 +138,7 @@ TIMEFMT=$'\nreal\t%E\nuser\t%U\nsys\t%S\ncpu\t%P'
 # make less more friendly for non-text input files, see lesspipe(1)
 #[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
 
-# for precmd() to fucking work, check L180 and L196
+# add a blank line between commands and prompts.
 NEWLINE_BEFORE_PROMPT=yes
 
 # for really long paths, this bullshit:
@@ -143,10 +165,9 @@ prompt_compact_path() {
 		print -r -- "$result"
 }
 
-# new prompt
+# prompt
 autoload -Uz colors
 colors
-
 
 # PROMPT_USER_HOST='%F{#ff7b72}' -- naaah
 PROMPT_USER_HOST='%{%F{203}%}'
@@ -160,48 +181,43 @@ PROMPT_EBOLD='%b'
 PROMPT_RESET='%f'
 
 if (( EUID == 0 )); then
-	PROMPT_LAMBDA='%B%K{#f62324}%F{#ffffff}λ%b%f%k'
+	# keep the raw background escape zero-width for zsh's prompt layout.
+	PROMPT_LAMBDA=$'%B%{\e[48;2;246;35;36m%}%F{#ffffff}λ%b%{\e[49m%}%f'
 else
 	PROMPT_LAMBDA='%B%F{#eadab1}λ%b%f'
 fi
 
-# exit status
-set_prompt_status() {
-	local exit_code=$?
-
-	if (( exit_code == 0 )); then
-		PROMPT_STATUS="${PROMPT_SUCCESS}(${exit_code})"
-	else
-		PROMPT_STATUS="${PROMPT_ERROR}(${exit_code})"
-	fi
-}
-# update status before each prompt
-precmd_functions+=(set_prompt_status)
+# exit status is captured at the start of precmd, before any other commands.
 
 # huge ass prompt definition
 PROMPT='${PROMPT_BOLD}${PROMPT_BRACKET}[${PROMPT_USER_HOST}%n@%m ${PROMPT_DIR}$(prompt_compact_path)${PROMPT_RESET}${PROMPT_BRACKET}] ${PROMPT_STATUS}${PROMPT_BRACKET}${PROMPT_EBOLD} ${PROMPT_LAMBDA}${PROMPT_RESET} '
 
-
-
-# If this is an xterm set the title to user@host:dir
-case "$TERM" in
-	xterm*|rxvt*|Eterm|aterm|kterm|gnome*|alacritty|st*)
-		precmd() {
-			print -Pn "\e]0;${VIRTUAL_ENV:+($(basename "$VIRTUAL_ENV"))}%n@%m: %~\a"
-		}
-	;;
-esac
-
+# update status, title, spacing, and vcs information before each prompt.
+# capture $? before running any other commands.
 precmd() {
-	# Update terminal title
-	print -Pn "\e]0;%n@%m: %~\a"
+	local previous_status=$?
 
-	# Print a new line before the prompt, but only if it is not the first line
+	if (( previous_status == 0 )); then
+		PROMPT_STATUS="${PROMPT_SUCCESS}(${previous_status})"
+	else
+		PROMPT_STATUS="${PROMPT_ERROR}(${previous_status})"
+	fi
+
+	# OSC 0 title; st and xterm-compatible terminals support this.
+	case "$TERM" in
+		xterm*|rxvt*|Eterm|aterm|kterm|gnome*|alacritty|st*)
+		local venv_title=""
+		[[ -n "$VIRTUAL_ENV" ]] && venv_title="($(basename -- "$VIRTUAL_ENV")) "
+		print -Pn -- $'\e]0;'"${venv_title}"'%n@%m: %~'$'\a'
+		;;
+	esac
+
+	# print a new line before the prompt, except before the first prompt.
 	if [[ "$NEWLINE_BEFORE_PROMPT" == yes ]]; then
 		if [[ -z "$_NEW_LINE_BEFORE_PROMPT" ]]; then
 			_NEW_LINE_BEFORE_PROMPT=1
 		else
-			print ""
+			print
 		fi
 	fi
 
@@ -212,7 +228,7 @@ precmd() {
 #======== are there basic utils replacements in this system? ==================
 #==============================================================================
 
-# check if exists in $PATH helper
+# check if a command exists in $PATH
 has_cmd() {
     (( $+commands[$1] ))
 }
@@ -225,7 +241,7 @@ if has_cmd eza; then
 	alias la='eza -la --color=auto --group-directories-first'
 	alias lt='eza --tree --color=auto --group-directories-first'
 else
-	# at lease use GNU ls color support right?
+	# at least use GNU ls color support right?
 	if command ls --color=auto -d . >/dev/null 2>&1; then
 		alias ls='ls -l --color=auto'
 	fi
@@ -249,17 +265,19 @@ elif has_cmd fdfind; then
 	alias fd='fdfind'
 fi
 
-# use dircolors
-if has_cmd dircolors; then
+# use dircolors only as a fallback; vivid's LS_COLORS first
+if ! command -v vivid >/dev/null 2>&1 && has_cmd dircolors; then
 	if [[ -r ~/.dircolors ]]; then
 		eval "$(dircolors -b ~/.dircolors)"
 	else
 		eval "$(dircolors -b)"
 	fi
-
-		# Fix colors for world-writable directories
-		export LS_COLORS="${LS_COLORS:+${LS_COLORS}:}ow=30;44"
 fi
+
+# fix colors for world-writable directories.
+export LS_COLORS="${LS_COLORS:+${LS_COLORS}:}ow=30;44"
+# reapply after LS_COLORS is finalized so completion receives the current one.
+zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
 
 # enable colors for common utilities
 if has_cmd grep; then
@@ -297,9 +315,9 @@ fi
 # 	alias l='ls -F'
 # fi
 
-#==============================================================================
-#======== unconditional aliases ===============================================
-#==============================================================================
+# ==============================================================================
+# ======= unconditional aliases ================================================
+# ==============================================================================
 
 # clanker
 alias qwen='ollama launch claude --model qwen3.5:4b'
@@ -326,7 +344,7 @@ if [ -f /etc/zsh_command_not_found ]; then
 fi
 
 command_not_found_handler() {
-	printf "%s%s? Whatcha mean?\n" "$acc" "$0" >&2
+	printf "%s? Whatcha mean?\n" "$1" >&2
 	return 127
 }
 
@@ -364,7 +382,6 @@ function settarget() {
 	echo "TARGET set to '$TARGET'"
 }
 
-
 function htbferox() {
 	if [ -z "$1" ]; then
 		echo "Usage: htbferox <full-url>"
@@ -396,14 +413,15 @@ done
 echo "[✓] Initial scan + bypass attempts complete."
 }
 
-# Fetch a PR and create a local branch pr-N
+# fetch a PR and create a local branch pr-N
 fetchpr() {
 	local n="$1"
-	if !command -v eza >/dev/null 2>&1; then
+	if ! command -v git >/dev/null 2>&1; then
 		echo "Error: git not detected in your system, install it with pacman -S git"
+		return 127
 	fi
 
-	if [[ ! "$n" =~ '^[0-9]+$' ]]; then
+	if [[ ! "$n" =~ ^[0-9]+$ ]]; then
 		echo "Usage: fetchpr <PR-number>"
 		return 1
 	fi
@@ -427,11 +445,11 @@ source /usr/share/fzf/key-bindings.zsh
 source /usr/share/fzf/completion.zsh
 export PATH="$PATH:/opt/nvim-linux-x86_64/bin"
 export PATH="$PATH:$HOME/.local/bin"
-export EDITOR=$(which nvim)
+export EDITOR="$(command -v nvim)"
 export GPG_TTY=$(tty)
 export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
 
-# Testing clanker stuffs
+# testing clanker stuffs
 export ANTHROPIC_BASE_URL="http://127.0.0.1:11434"
 export ANTHROPIC_AUTH_TOKEN="ollama"
 export ANTHROPIC_API_KEY=""
@@ -439,12 +457,12 @@ export CLAUDE_CODE_AUTO_MODE_SERVER=0
 export CLAUDE_CODE_AUTO_MODE_MODEL='qwen3.5:4b'
 
 # more clanker bullshit
-export PATH=/home/n3uroh4lt/.opencode/bin:$PATH
+export PATH="$HOME/.opencode/bin:$PATH"
 
-# hehe
+# directx compiler
 export PATH="$HOME/Applications/dxc-linux/bin:$PATH"
 
-# Rust
+# Rust (exclude root, my man did nuffin wrong to deserve that punishment)
 if (( EUID != 0 )); then
 	. "$HOME/.cargo/env"
 fi
@@ -453,19 +471,12 @@ if [ -d "/opt/platform-tools" ] ; then
 	export PATH="/opt/platform-tools:$PATH"
 fi
 
-fpath=(
-	~/.zsh.d/
-	~/.local/share/zsh/site-functions
-$fpath)
 
+# ============================================================================ #
+# =========================== SYNTAX HIGHTLIGHTING =========================== #
+# ============================================================================ #
 
-
-
-# ================================================ #
-# ============= SYNTAX HIGHTLIGHTING ============= #
-# ================================================ #
-
-# Syntax highlighting (must be loaded last)
+# syntax highlighting (must be loaded last)
 if [[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
 	source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
