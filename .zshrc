@@ -327,6 +327,7 @@ alias e='nvim'
 alias rcp='rsync -a --progress --stats '
 alias fd='fdfind'
 alias gs='git status'
+alias ga='git add'
 alias gp='git pull'
 alias commit='git commit -S -a'
 
