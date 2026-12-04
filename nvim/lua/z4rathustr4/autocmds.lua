@@ -8,7 +8,7 @@ autocmd("TextYankPost", {
 	group = yank_group,
 	pattern = "*",
 	callback = function()
-		-- vim < 0.13: vim.highlight.on_yank()
+		-- TODO: add this to `main` branch
 		vim.hl.hl_op({
 			higroup = "IncSearch",
 			timeout = 40,

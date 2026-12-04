@@ -4,6 +4,7 @@ return {
 	},
 
 	config = function()
+		vim.opt.rtp:prepend("~/Projects/compilation-mode.nvim")
 		require("compilation-mode").setup({})
 		-- set keymaps
 		vim.keymap.set("n", "<leader>cc", "<cmd>Compile<cr>")

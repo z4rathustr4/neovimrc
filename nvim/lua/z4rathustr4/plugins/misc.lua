@@ -10,6 +10,9 @@ return {
 				filetypes = { "dashboard" },
 			},
 		})
-		require("Comment").setup()
 	end,
+
+	load = function()
+		require("Comment").setup()
+	end
 }
