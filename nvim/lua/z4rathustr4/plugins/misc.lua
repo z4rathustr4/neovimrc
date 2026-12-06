@@ -1,7 +1,7 @@
 return {
 	spec = {
 		{ src = "https://github.com/lukas-reineke/indent-blankline.nvim" },
-		{ src = "https://github.com/numToStr/Comment.nvim" },
+		-- { src = "https://github.com/numToStr/Comment.nvim" },
 	},
 
 	config = function()
@@ -12,7 +12,8 @@ return {
 		})
 	end,
 
-	load = function()
-		require("Comment").setup()
-	end
+	-- disabled for now, testing mini.comment
+	-- load = function()
+	-- 	require("Comment").setup()
+	-- end
 }

@@ -15,7 +15,9 @@ local modules = {
 	require("z4rathustr4.plugins.dashboard"),
 	require("z4rathustr4.plugins.misc"),
 	require("z4rathustr4.plugins.compilation-mode"),
-	require("z4rathustr4.plugins.bufferin"),
+	require("z4rathustr4.plugins.mini-ai"),
+	require("z4rathustr4.plugins.mini-comment"),
+	require("z4rathustr4.plugins.mini-surround"),
 	require("z4rathustr4.plugins.lualine"),
 	require("z4rathustr4.plugins.neogit"),
 }
